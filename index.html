@@ -489,6 +489,39 @@ tbody tr:nth-child(even):hover { background: var(--brand-50); }
     <!-- Registrations Tab -->
     <div id="tab-registrations" class="admin-tab-content card">
       <h2>📝 Event Registrations</h2>
+      
+      <!-- Manual Add Registration -->
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: var(--radius-md); border: 1px solid var(--border);">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Event</label>
+          <select id="admin-manual-reg-event">
+            <option value="">Select Event</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Employee ID</label><input type="text" id="admin-manual-reg-empid" placeholder="Employee ID"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Full Name</label><input type="text" id="admin-manual-reg-name" placeholder="Full Name"></div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Department</label>
+          <select id="admin-manual-reg-dept">
+            <option value="">Select Dept</option>
+            <option value="Executive Office">Executive Office</option>
+            <option value="Front Office">Front Office</option>
+            <option value="Human Resources">Human Resources</option>
+            <option value="F&B Service">F&B Service</option>
+            <option value="Kitchen">Kitchen</option>
+            <option value="Housekeeping & Laundry">Housekeeping & Laundry</option>
+            <option value="Security">Security</option>
+            <option value="Sales & Marketing">Sales & Marketing</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Finance & IT">Finance & IT</option>
+            <option value="Spa">Spa</option>
+            <option value="Finance">Finance</option>
+            <option value="Landscaping">Landscaping</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="addManualRegistration()" style="height: 46px;">➕ Add</button>
+      </div>
+
       <div class="filter-row">
         <div class="form-group">
           <label>Filter by Event</label>
@@ -547,6 +580,39 @@ tbody tr:nth-child(even):hover { background: var(--brand-50); }
     <!-- Attendance Tab -->
     <div id="tab-attendance" class="admin-tab-content card">
       <h2>📊 Attendance Records</h2>
+      
+      <!-- Manual Add Attendance -->
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: var(--radius-md); border: 1px solid var(--border);">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Activity</label>
+          <select id="admin-manual-att-activity">
+            <option value="">Select Activity</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Employee ID</label><input type="text" id="admin-manual-att-empid" placeholder="Employee ID"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Full Name</label><input type="text" id="admin-manual-att-name" placeholder="Full Name"></div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Department</label>
+          <select id="admin-manual-att-dept">
+            <option value="">Select Dept</option>
+            <option value="Executive Office">Executive Office</option>
+            <option value="Front Office">Front Office</option>
+            <option value="Human Resources">Human Resources</option>
+            <option value="F&B Service">F&B Service</option>
+            <option value="Kitchen">Kitchen</option>
+            <option value="Housekeeping & Laundry">Housekeeping & Laundry</option>
+            <option value="Security">Security</option>
+            <option value="Sales & Marketing">Sales & Marketing</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Finance & IT">Finance & IT</option>
+            <option value="Spa">Spa</option>
+            <option value="Finance">Finance</option>
+            <option value="Landscaping">Landscaping</option>
+          </select>
+        </div>
+        <button class="btn btn-success" onclick="addManualAttendance()" style="height: 46px;">➕ Add</button>
+      </div>
+
       <div class="filter-row">
         <div class="form-group">
           <label>Filter by Activity</label>
@@ -595,8 +661,8 @@ tbody tr:nth-child(even):hover { background: var(--brand-50); }
 
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Activity</th><th>Employee ID</th><th>Name</th><th>Department</th><th>Submission Time</th></tr></thead>
-          <tbody id="admin-attendance-tbody"><tr><td colspan="5" style="text-align:center; color:var(--text-subtle);">Loading...</td></tr></tbody>
+          <thead><tr><th>Activity</th><th>Employee ID</th><th>Name</th><th>Department</th><th>Submission Time</th><th>Action</th></tr></thead>
+          <tbody id="admin-attendance-tbody"><tr><td colspan="6" style="text-align:center; color:var(--text-subtle);">Loading...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -778,6 +844,33 @@ function updateUI() {
       attFilterActivity.appendChild(option);
     });
     attFilterActivity.value = currentAttFilter;
+  }
+
+  // --- Admin manual entry dropdowns ---
+  const manualRegEvent = document.getElementById('admin-manual-reg-event');
+  if (manualRegEvent) {
+    const currentManualRegEvent = manualRegEvent.value;
+    manualRegEvent.innerHTML = '<option value="">Select Event</option>';
+    [...eventsList].sort((a, b) => (b.eventDate || '').localeCompare(a.eventDate || '')).forEach(event => {
+      const option = document.createElement('option');
+      option.value = event.id;
+      option.textContent = `${event.eventName} (${event.eventDate})`;
+      manualRegEvent.appendChild(option);
+    });
+    manualRegEvent.value = currentManualRegEvent;
+  }
+
+  const manualAttActivity = document.getElementById('admin-manual-att-activity');
+  if (manualAttActivity) {
+    const currentManualAttActivity = manualAttActivity.value;
+    manualAttActivity.innerHTML = '<option value="">Select Activity</option>';
+    [...activitiesList].sort((a, b) => (b.activityDate || '').localeCompare(a.activityDate || '')).forEach(act => {
+      const option = document.createElement('option');
+      option.value = act.id;
+      option.textContent = `${act.activityName} (${act.activityDate})`;
+      manualAttActivity.appendChild(option);
+    });
+    manualAttActivity.value = currentManualAttActivity;
   }
 
   // Update stats
@@ -1199,13 +1292,80 @@ function renderRegistrationsTable() {
       <td>${reg.name}</td>
       <td>${reg.dept}</td>
       <td>${new Date(reg.timestamp).toLocaleString()}</td>
-      <td><button class="btn btn-danger btn-sm" onclick="deleteRegistration('${reg.id}')">Remove</button></td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="editRegistration('${reg.id}')" style="margin-right: 6px;">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRegistration('${reg.id}')">Delete</button>
+      </td>
     </tr>
   `).join('');
 }
 
+function editRegistration(id) {
+  const reg = registrationsList.find(r => r.id === id);
+  if (!reg) return;
+  
+  const newEmpId = prompt('Edit Employee ID:', reg.empId);
+  if (newEmpId === null) return;
+  
+  const newName = prompt('Edit Full Name:', reg.name);
+  if (newName === null) return;
+  
+  const newDept = prompt('Edit Department:', reg.dept);
+  if (newDept === null) return;
+
+  const trimmedEmpId = newEmpId.trim().toUpperCase();
+  const trimmedName = newName.trim();
+  const trimmedDept = newDept.trim();
+
+  if (!trimmedEmpId || !trimmedName || !trimmedDept) {
+    return showAlert('Fields cannot be empty.', 'error');
+  }
+
+  const updates = {
+    empId: trimmedEmpId,
+    name: trimmedName,
+    dept: trimmedDept
+  };
+
+  db.ref('event/registrations/' + id).update(updates).then(() => {
+    showAlert('✅ Registration updated successfully!', 'success');
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function addManualRegistration() {
+  const eventId = document.getElementById('admin-manual-reg-event').value;
+  const empId = document.getElementById('admin-manual-reg-empid').value.trim().toUpperCase();
+  const name = document.getElementById('admin-manual-reg-name').value.trim();
+  const dept = document.getElementById('admin-manual-reg-dept').value;
+
+  if (!eventId || !empId || !name || !dept) return showAlert('Please fill in all fields.', 'error');
+
+  const event = eventsList.find(ev => ev.id === eventId);
+  if (!event) return showAlert('Invalid event selected.', 'error');
+
+  const eventRegs = registrationsList.filter(r => r.eventId === eventId).length;
+  if (eventRegs >= event.maxRegistrations) return showAlert('Sorry, this event is already full.', 'error');
+  if (registrationsList.some(r => r.eventId === eventId && r.empId === empId)) return showAlert('This employee is already registered for this event.', 'error');
+
+  const newReg = { 
+    eventId, 
+    eventName: event.eventName, 
+    empId, 
+    name, 
+    dept, 
+    timestamp: Date.now() 
+  };
+  
+  db.ref('event/registrations').push(newReg).then(() => {
+    showAlert('✅ Registration added manually!', 'success');
+    document.getElementById('admin-manual-reg-empid').value = '';
+    document.getElementById('admin-manual-reg-name').value = '';
+    document.getElementById('admin-manual-reg-dept').value = '';
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
 function deleteRegistration(id) {
-  if(!confirm('Remove this registration?')) return;
+  if(!confirm('Delete this registration?')) return;
   db.ref('event/registrations/' + id).remove().then(() => {
     showAlert('Registration removed', 'success');
     updateUI();
@@ -1346,7 +1506,7 @@ function renderAttendanceTable() {
   const tbody = document.getElementById('admin-attendance-tbody');
   const filtered = getFilteredAttendance();
 
-  if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-subtle);">No attendance records found</td></tr>'; return; }
+  if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-subtle);">No attendance records found</td></tr>'; return; }
   
   tbody.innerHTML = filtered.map(att => `
     <tr>
@@ -1355,8 +1515,84 @@ function renderAttendanceTable() {
       <td>${att.name}</td>
       <td>${att.dept}</td>
       <td>${new Date(att.timestamp).toLocaleString()}</td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="editAttendance('${att.id}')" style="margin-right: 6px;">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAttendance('${att.id}')">Delete</button>
+      </td>
     </tr>
   `).join('');
+}
+
+function editAttendance(id) {
+  const att = attendanceList.find(a => a.id === id);
+  if (!att) return;
+  
+  const newEmpId = prompt('Edit Employee ID:', att.empId);
+  if (newEmpId === null) return;
+  
+  const newName = prompt('Edit Full Name:', att.name);
+  if (newName === null) return;
+  
+  const newDept = prompt('Edit Department:', att.dept);
+  if (newDept === null) return;
+
+  const trimmedEmpId = newEmpId.trim().toUpperCase();
+  const trimmedName = newName.trim();
+  const trimmedDept = newDept.trim();
+
+  if (!trimmedEmpId || !trimmedName || !trimmedDept) {
+    return showAlert('Fields cannot be empty.', 'error');
+  }
+
+  const updates = {
+    empId: trimmedEmpId,
+    name: trimmedName,
+    dept: trimmedDept
+  };
+
+  db.ref('event/attendance/' + id).update(updates).then(() => {
+    showAlert('✅ Attendance record updated successfully!', 'success');
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function addManualAttendance() {
+  const activityId = document.getElementById('admin-manual-att-activity').value;
+  const empId = document.getElementById('admin-manual-att-empid').value.trim().toUpperCase();
+  const name = document.getElementById('admin-manual-att-name').value.trim();
+  const dept = document.getElementById('admin-manual-att-dept').value;
+
+  if (!activityId || !empId || !name || !dept) return showAlert('Please fill in all fields.', 'error');
+
+  const activity = activitiesList.find(a => a.id === activityId);
+  if (!activity) return showAlert('Invalid activity selected.', 'error');
+
+  if (attendanceList.some(a => a.activityId === activityId && a.empId === empId)) {
+    return showAlert('This employee has already marked attendance for this activity.', 'error');
+  }
+
+  const newAtt = { 
+    activityId, 
+    activityName: activity.activityName, 
+    empId, 
+    name, 
+    dept, 
+    timestamp: Date.now() 
+  };
+  
+  db.ref('event/attendance').push(newAtt).then(() => {
+    showAlert('✅ Attendance added manually!', 'success');
+    document.getElementById('admin-manual-att-empid').value = '';
+    document.getElementById('admin-manual-att-name').value = '';
+    document.getElementById('admin-manual-att-dept').value = '';
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function deleteAttendance(id) {
+  if(!confirm('Delete this attendance record?')) return;
+  db.ref('event/attendance/' + id).remove().then(() => {
+    showAlert('Attendance record removed', 'success');
+    updateUI();
+  });
 }
 
 // Download filtered attendance
