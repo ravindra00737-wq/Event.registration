@@ -336,7 +336,7 @@ tbody tr:nth-child(even):hover { background: var(--brand-50); }
         <select id="att-activity-select" required onchange="updateActivityDetails()">
           <option value="">Loading activities...</option>
         </select>
-        <small style="color:var(--text-muted);margin-top:6px;display:block;">Only activities scheduled for today are shown.</small>
+        <small style="color:var(--text-muted);margin-top:6px;display:block;">Only activities open for attendance right now are shown.</small>
       </div>
       <div class="form-group"><label>Employee ID *</label><input type="text" id="att-empid" required placeholder="Enter your Employee ID"></div>
       <div class="form-group"><label>Full Name *</label><input type="text" id="att-name" required placeholder="Enter your full name"></div>
@@ -770,8 +770,82 @@ function getTodayString() {
 }
 
 // ==========================================
+// HELPER: ATTENDANCE WINDOW (activity start time -> end time)
+// ==========================================
+function timeToSeconds(t) {
+  const p = String(t || '').split(':');
+  const h = parseInt(p[0], 10);
+  const m = parseInt(p[1], 10);
+  if (isNaN(h) || isNaN(m)) return null;
+  return h * 3600 + m * 60;
+}
+
+// Returns 'open', 'upcoming', 'closed' or 'invalid' for an activity at the given moment.
+function getActivityWindowState(act, now) {
+  if (!act || !act.activityDate || !act.startTime || !act.endTime) return 'invalid';
+  const startSec = timeToSeconds(act.startTime);
+  const endSec = timeToSeconds(act.endTime);
+  if (startSec === null || endSec === null) return 'invalid';
+  const today = getTodayString();
+  if (act.activityDate < today) return 'closed';
+  if (act.activityDate > today) return 'upcoming';
+  now = now || new Date();
+  const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  if (nowSec < startSec) return 'upcoming';
+  const overnight = endSec < startSec; // e.g. 22:00 - 01:00 runs to midnight
+  if (!overnight && nowSec > endSec) return 'closed';
+  return 'open';
+}
+
+function formatTime12(t) {
+  const sec = timeToSeconds(t);
+  if (sec === null) return t;
+  const h24 = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const suffix = h24 < 12 ? 'AM' : 'PM';
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+// ==========================================
 // UI UPDATE FUNCTIONS
 // ==========================================
+// Attendance dropdown: activity name only, and only while its time window is open.
+function refreshAttendanceActivityDropdown() {
+  const sel = document.getElementById('att-activity-select');
+  if (!sel) return;
+  const current = sel.value;
+  const openActivities = activitiesList
+    .filter(act => getActivityWindowState(act) === 'open')
+    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+  // Keep an already chosen activity in the list even if its window just closed,
+  // so the submit check can say why instead of silently clearing the choice.
+  const kept = current ? activitiesList.find(a => a.id === current) : null;
+  const list = kept && !openActivities.some(a => a.id === current) ? [...openActivities, kept] : openActivities;
+
+  // Only rebuild when the set of listed activities actually changes, so the 30s
+  // refresh does not disturb a dropdown the employee has open.
+  const sig = list.map(a => a.id).join(',');
+  if (sel.dataset.windowSig === sig) return;
+  sel.dataset.windowSig = sig;
+
+  sel.innerHTML = '<option value="">Select an Activity</option>';
+  list.forEach(act => {
+    const option = document.createElement('option');
+    option.value = act.id;
+    option.textContent = act.activityName;
+    sel.appendChild(option);
+  });
+  if (list.length === 0) {
+    const opt = document.createElement('option');
+    opt.textContent = 'No activity is open for attendance right now';
+    opt.disabled = true;
+    opt.selected = true;
+    sel.appendChild(opt);
+  }
+  if (current && list.some(a => a.id === current)) sel.value = current;
+}
+
 function updateUI() {
   const today = getTodayString();
 
@@ -797,27 +871,8 @@ function updateUI() {
   }
   regEventSelect.value = currentRegEvent;
 
-  // --- Attendance dropdown: show only today's activities ---
-  const attActivitySelect = document.getElementById('att-activity-select');
-  const currentAttActivity = attActivitySelect.value;
-  attActivitySelect.innerHTML = '<option value="">Select an Activity</option>';
-  const todaysActivities = activitiesList
-    .filter(act => act.activityDate === today)
-    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
-  todaysActivities.forEach(act => {
-    const option = document.createElement('option');
-    option.value = act.id;
-    option.textContent = `${act.activityName} (${act.startTime} - ${act.endTime})`;
-    attActivitySelect.appendChild(option);
-  });
-  if (todaysActivities.length === 0) {
-    const opt = document.createElement('option');
-    opt.textContent = 'No activities scheduled for today';
-    opt.disabled = true;
-    opt.selected = true;
-    attActivitySelect.appendChild(opt);
-  }
-  attActivitySelect.value = currentAttActivity;
+  // --- Attendance dropdown: only activities whose attendance window is open now ---
+  refreshAttendanceActivityDropdown();
 
   // --- Admin filter dropdowns (keep ALL events/activities for admin filters) ---
   const regFilterEvent = document.getElementById('reg-filter-event');
@@ -991,6 +1046,20 @@ function handleAttendance(e) {
   if(!actId) return showAlert('Please select an activity.', 'error');
 
   const activity = activitiesList.find(a => a.id === actId);
+  if(!activity) return showAlert('That activity is no longer available. Please refresh the page.', 'error');
+
+  // Attendance is only accepted between the activity's start and end time.
+  const windowState = getActivityWindowState(activity);
+  if(windowState !== 'open') {
+    if(windowState === 'upcoming') {
+      return showAlert(`Attendance for "${activity.activityName}" has not opened yet. It opens at ${formatTime12(activity.startTime)}.`, 'error');
+    }
+    if(windowState === 'closed') {
+      return showAlert(`Attendance for "${activity.activityName}" is closed. It closed at ${formatTime12(activity.endTime)}.`, 'error');
+    }
+    return showAlert('This activity has no valid start and end time, so attendance cannot be marked.', 'error');
+  }
+
   if(attendanceList.some(a => a.activityId === actId && a.empId === empId)) {
     return showAlert('You have already marked attendance for this activity.', 'error');
   }
@@ -1711,6 +1780,10 @@ function showAlert(msg, type) {
 // Placeholder functions referenced in HTML
 function updateEventDetails() { /* reserved for future use */ }
 function updateActivityDetails() { /* reserved for future use */ }
+
+// Refresh the attendance dropdown so activities open and close on their own timing
+setInterval(refreshAttendanceActivityDropdown, 30000);
 </script>
 </body>
 </html>
+
