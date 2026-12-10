@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event & Attendance Platform</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --brand: #0f766e; --brand-light: #14b8a6; --brand-dark: #0d5c56; --brand-50: #f0fdfa; --brand-100: #ccfbf1;
+  --gold: #f59e0b; --gold-light: #fbbf24; --gold-dark: #d97706;
+  --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --text-muted: #64748b; --text-subtle: #94a3b8;
+  --border: #e2e8f0; --border-strong: #cbd5e1;
+  --success: #10b981; --success-light: #d1fae5; --success-dark: #059669;
+  --danger: #ef4444; --danger-light: #fee2e2; --danger-dark: #dc2626;
+  --warning: #f59e0b; --warning-light: #fef3c7;
+  --shadow-sm: 0 1px 2px 0 rgba(15,23,42,0.05);
+  --shadow: 0 1px 3px 0 rgba(15,23,42,0.08),0 1px 2px -1px rgba(15,23,42,0.05);
+  --shadow-md: 0 4px 6px -1px rgba(15,23,42,0.08),0 2px 4px -2px rgba(15,23,42,0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(15,23,42,0.08),0 4px 6px -4px rgba(15,23,42,0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(15,23,42,0.1),0 8px 10px -6px rgba(15,23,42,0.05);
+  --radius-sm: 6px; --radius: 10px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 24px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+  transition: background 0.4s ease; background-size: cover; background-attachment: fixed; background-position: center;
+  font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; background: rgba(248, 250, 252, 0.82); backdrop-filter: blur(2px); z-index: -1;
+}
+h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+
+.header {
+  background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand) 50%, var(--brand-light) 100%);
+  color: #fff; padding: 40px 24px; text-align: center; position: relative; overflow: hidden;
+  box-shadow: 0 8px 24px -8px rgba(15,118,110,0.4);
+}
+.header::before {
+  content: ''; position: absolute; top: -50%; right: -10%; width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%); border-radius: 50%; animation: float 8s ease-in-out infinite;
+}
+.header::after {
+  content: ''; position: absolute; bottom: -60%; left: -15%; width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%); border-radius: 50%; animation: float 10s ease-in-out infinite reverse;
+}
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-30px) rotate(5deg); } }
+.header-content { max-width: 800px; margin: 0 auto; position: relative; z-index: 1; animation: fadeInDown 0.6s ease-out; }
+@keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+.logo-circle {
+  width: 100px; height: 100px; background: #fff; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 2.8rem;
+  margin: 0 auto 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.15), 0 0 0 4px rgba(255,255,255,0.15); overflow: hidden; transition: transform 0.3s ease;
+}
+.logo-circle:hover { transform: scale(1.05) rotate(5deg); }
+.logo-circle img { width: 100%; height: 100%; object-fit: cover; }
+.header-info h1 { font-size: clamp(1.5rem, 4vw, 2.25rem); margin-bottom: 8px; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+.header-info p { opacity: 0.92; font-size: 1.05rem; font-weight: 500; }
+
+.container { max-width: 1100px; margin: 32px auto; padding: 0 24px; }
+.card {
+  background: var(--card); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow); margin-bottom: 28px;
+  border: 1px solid var(--border); animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+@keyframes slideIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.card h2 {
+  color: var(--text); margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid var(--border); font-size: 1.5rem;
+  display: flex; align-items: center; gap: 10px; position: relative;
+}
+.card h2::after {
+  content: ''; position: absolute; bottom: -2px; left: 0; width: 60px; height: 2px;
+  background: linear-gradient(90deg, var(--brand), var(--brand-light)); border-radius: 2px; animation: expandWidth 0.6s ease-out;
+}
+@keyframes expandWidth { from { width: 0; } to { width: 60px; } }
+
+.form-group { margin-bottom: 20px; animation: fadeInUp 0.4s ease-out; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--text); font-size: 0.875rem; letter-spacing: -0.01em; }
+input, select, textarea {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: var(--radius); font-family: inherit; font-size: 0.95rem;
+  background: #fff; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); color: var(--text);
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(15,118,110,0.1); transform: translateY(-1px); }
+input[readonly] { background: #f8fafc; color: var(--text-muted); cursor: not-allowed; }
+input::placeholder, textarea::placeholder { color: var(--text-subtle); }
+textarea { resize: vertical; min-height: 90px; }
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px;
+}
+
+.btn {
+  padding: 12px 24px; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 600; font-size: 0.95rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: inherit; white-space: nowrap; letter-spacing: -0.01em; position: relative; overflow: hidden;
+}
+.btn::before {
+  content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-radius: 50%; background: rgba(255,255,255,0.3);
+  transform: translate(-50%, -50%); transition: width 0.6s, height 0.6s;
+}
+.btn:hover::before { width: 300px; height: 300px; }
+.btn:active { transform: translateY(0) scale(0.98); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+.btn-primary { background: var(--brand); color: #fff; box-shadow: var(--shadow-sm); }
+.btn-primary:hover { background: var(--brand-dark); transform: translateY(-2px); box-shadow: 0 8px 20px -4px rgba(15,118,110,0.5); }
+.btn-success { background: var(--success); color: #fff; box-shadow: var(--shadow-sm); }
+.btn-success:hover { background: var(--success-dark); transform: translateY(-2px); box-shadow: 0 8px 20px -4px rgba(16,185,129,0.5); }
+.btn-danger { background: var(--danger); color: #fff; box-shadow: var(--shadow-sm); }
+.btn-danger:hover { background: var(--danger-dark); transform: translateY(-2px); box-shadow: 0 8px 20px -4px rgba(239,68,68,0.5); }
+.btn-outline { background: transparent; border: 1.5px solid var(--border-strong); color: var(--text); }
+.btn-outline:hover { background: var(--brand-50); border-color: var(--brand); color: var(--brand-dark); transform: translateY(-2px); }
+.btn-full { width: 100%; margin-top: 12px; }
+.btn-sm { padding: 8px 14px; font-size: 0.85rem; border-radius: 8px; }
+
+.alert {
+  padding: 14px 20px; border-radius: var(--radius); margin-bottom: 20px; display: none; font-weight: 500;
+  animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1); border: 1px solid; font-size: 0.9rem;
+}
+@keyframes slideInRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+.alert-success { background: var(--success-light); color: #065f46; border-color: #6ee7b7; }
+.alert-error { background: var(--danger-light); color: #991b1b; border-color: #fca5a5; }
+.alert-warning { background: var(--warning-light); color: #92400e; border-color: #fde68a; }
+
+.admin-toggle {
+  position: fixed; bottom: 24px; right: 24px; background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+  color: #fff; padding: 14px 24px; border-radius: 50px; cursor: pointer; font-weight: 700; font-size: 0.95rem;
+  box-shadow: 0 8px 24px -4px rgba(15,118,110,0.5); z-index: 1000; border: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex; align-items: center; gap: 8px; font-family: inherit; animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%, 100% { box-shadow: 0 8px 24px -4px rgba(15,118,110,0.5); } 50% { box-shadow: 0 8px 32px -4px rgba(15,118,110,0.7); } }
+.admin-toggle:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 12px 32px -4px rgba(15,118,110,0.7); animation: none; }
+.admin-toggle::before { content: '⚙️'; font-size: 1.2rem; animation: rotate 4s linear infinite; }
+@keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); background: #fff; box-shadow: var(--shadow-sm); }
+table { width: 100%; border-collapse: collapse; background: #fff; min-width: 640px; }
+th, td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+th {
+  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-dark) 100%); color: #fff; font-weight: 600; font-size: 0.8rem;
+  text-transform: uppercase; letter-spacing: 0.05em; position: sticky; top: 0; z-index: 2;
+}
+tbody tr { transition: all 0.2s ease; }
+tbody tr:hover { background: var(--brand-50); transform: scale(1.01); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:nth-child(even) { background: #f8fafc; }
+tbody tr:nth-child(even):hover { background: var(--brand-50); }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 28px; }
+.stat-card {
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-light) 100%); color: #fff; padding: 28px; border-radius: var(--radius-md);
+  text-align: center; position: relative; overflow: hidden; box-shadow: 0 8px 20px -8px rgba(15,118,110,0.4); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); animation: fadeInUp 0.6s ease-out;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: -50%; right: -30%; width: 180px; height: 180px;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%); border-radius: 50%; animation: shimmer 3s ease-in-out infinite;
+}
+@keyframes shimmer { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-20px, 20px); } }
+.stat-card:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 16px 32px -10px rgba(15,118,110,0.6); }
+.stat-card .number { font-size: 2.6rem; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.03em; position: relative; z-index: 1; font-family: 'Plus Jakarta Sans', sans-serif; }
+.stat-card .label { font-size: 0.95rem; opacity: 0.95; font-weight: 500; position: relative; z-index: 1; }
+
+.hidden { display: none !important; }
+
+.upload-area {
+  border: 2px dashed var(--border-strong); border-radius: var(--radius-md); padding: 36px; text-align: center; cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); background: #f8fafc; margin-bottom: 16px;
+}
+.upload-area:hover, .upload-area.dragover { border-color: var(--brand); background: var(--brand-50); transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.upload-area input[type="file"] { display: none; }
+.upload-preview { max-width: 150px; max-height: 150px; margin: 12px auto 0; border-radius: var(--radius); display: none; object-fit: contain; box-shadow: var(--shadow-md); animation: fadeIn 0.4s ease-out; }
+.upload-preview.show { display: block; }
+
+.home-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 24px; }
+.home-option-card {
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-light) 100%); color: #fff; padding: 48px 28px; border-radius: var(--radius-lg);
+  text-align: center; cursor: pointer; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 8px 20px -8px rgba(15,118,110,0.4);
+  border: none; font-family: inherit; width: 100%; position: relative; overflow: hidden; animation: fadeInUp 0.6s ease-out;
+}
+.home-option-card::before {
+  content: ''; position: absolute; top: -50%; right: -30%; width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%); border-radius: 50%; transition: all 0.6s ease;
+}
+.home-option-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: 0 20px 40px -8px rgba(15,118,110,0.6); }
+.home-option-card .icon { font-size: 3.5rem; margin-bottom: 18px; display: block; position: relative; z-index: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2)); transition: transform 0.3s ease; }
+.home-option-card:hover .icon { transform: scale(1.1) rotate(5deg); }
+.home-option-card .title { font-size: 1.5rem; font-weight: 700; display: block; position: relative; z-index: 1; margin-bottom: 8px; font-family: 'Plus Jakarta Sans', sans-serif; }
+.home-option-card p { margin-top: 10px; opacity: 0.92; font-size: 0.95rem; position: relative; z-index: 1; line-height: 1.5; }
+
+.back-btn {
+  background: transparent; border: none; color: var(--brand); font-weight: 600; cursor: pointer; margin-bottom: 20px;
+  font-size: 1rem; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius); transition: all 0.2s; font-family: inherit;
+}
+.back-btn:hover { color: var(--brand-dark); background: var(--brand-50); transform: translateX(-4px); }
+
+.admin-tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 2px solid var(--border); flex-wrap: wrap; overflow-x: auto; padding-bottom: 2px; }
+.admin-tab {
+  padding: 12px 20px; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: 600; font-size: 0.95rem;
+  color: var(--text-muted); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-family: inherit; white-space: nowrap; position: relative;
+}
+.admin-tab::after {
+  content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 3px; background: var(--brand); transform: scaleX(0); transition: transform 0.3s ease;
+}
+.admin-tab:hover { color: var(--brand); background: var(--brand-50); border-radius: 8px 8px 0 0; }
+.admin-tab.active { color: var(--brand); }
+.admin-tab.active::after { transform: scaleX(1); }
+.admin-tab-content { display: none; animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.admin-tab-content.active { display: block; }
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center;
+  z-index: 2000; animation: fadeIn 0.3s ease-out;
+}
+.modal-overlay.hidden { display: none; }
+.modal-content {
+  background: #fff; padding: 32px; border-radius: var(--radius-lg); width: 90%; max-width: 500px; box-shadow: var(--shadow-xl); animation: scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+.color-picker-wrapper { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.color-picker-wrapper input[type="color"] { width: 60px; height: 60px; border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; padding: 0; }
+.color-preview { flex: 1; height: 60px; border-radius: var(--radius); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.2); transition: all 0.3s ease; }
+
+.filter-row {
+  display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: flex-end;
+  padding: 18px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: var(--radius-md); border: 1px solid var(--border);
+}
+.filter-row .form-group { margin-bottom: 0; min-width: 140px; flex: 1; }
+.filter-row .form-group label { margin-bottom: 6px; }
+
+@media(max-width: 1024px) { .container { padding: 0 20px; } .card { padding: 28px; } }
+@media(max-width: 768px) {
+  body { font-size: 14px; } .header { padding: 32px 20px; } .header-info h1 { font-size: 1.5rem; } .header-info p { font-size: 0.9rem; }
+  .logo-circle { width: 80px; height: 80px; border-radius: 16px; font-size: 2rem; } .container { margin: 24px auto; padding: 0 18px; }
+  .card { padding: 24px; border-radius: var(--radius-md); margin-bottom: 22px; } .card h2 { font-size: 1.2rem; padding-bottom: 12px; margin-bottom: 16px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; } .stat-card { padding: 22px; } .stat-card .number { font-size: 2rem; } .stat-card .label { font-size: 0.85rem; }
+  .home-options { grid-template-columns: 1fr; gap: 18px; } .home-option-card { padding: 36px 24px; } .home-option-card .icon { font-size: 3rem; } .home-option-card .title { font-size: 1.3rem; }
+  .admin-tabs { gap: 4px; } .admin-tab { padding: 10px 14px; font-size: 0.85rem; }
+  .filter-row { padding: 14px; }
+  .filter-row .form-group { min-width: 100%; }
+}
+@media(max-width: 480px) {
+  .header { padding: 28px 16px; } .logo-circle { width: 70px; height: 70px; font-size: 1.8rem; } .stats-grid { grid-template-columns: 1fr; }
+  .container { padding: 0 14px; } .card { padding: 20px; } .btn { padding: 10px 18px; font-size: 0.9rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-content">
+    <div class="logo-circle" id="app-logo"></div>
+    <div class="header-info">
+      <h1 id="app-hotel-name">Event & Attendance Platform</h1>
+      <p id="app-tagline">Manage Events and Track Attendance</p>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div id="alert-success" class="alert alert-success"></div>
+  <div id="alert-error" class="alert alert-error"></div>
+  <div id="alert-warning" class="alert alert-warning"></div>
+
+  <!-- HOME VIEW -->
+  <div id="home-view" class="card view-animate">
+    <h2 style="text-align: center; border-bottom: none; margin-bottom: 12px; justify-content: center;">Welcome!</h2>
+    <p style="text-align: center; color: var(--text-muted); margin-bottom: 32px; font-size: 1.1rem;">Please select an option below to proceed.</p>
+    <div class="home-options">
+      <button class="home-option-card" onclick="showMainView('registration')">
+        <span class="icon">📝</span>
+        <span class="title">Event Registration</span>
+        <p>Register for upcoming hotel events</p>
+      </button>
+      <button class="home-option-card" onclick="showMainView('attendance')">
+        <span class="icon">✅</span>
+        <span class="title">Mark Your Attendance</span>
+        <p>Submit your attendance for activities</p>
+      </button>
+    </div>
+  </div>
+
+  <!-- REGISTRATION VIEW -->
+  <div id="registration-view" class="card hidden view-animate">
+    <button class="back-btn" onclick="showMainView('home')">← Back to Home</button>
+    <h2>📝 Event Registration</h2>
+    <form id="registration-form" onsubmit="handleRegistration(event)">
+      <div class="form-group">
+        <label>Select Event *</label>
+        <select id="reg-event-select" required onchange="updateEventDetails()">
+          <option value="">Loading events...</option>
+        </select>
+        <small style="color:var(--text-muted);margin-top:6px;display:block;">Only current and upcoming events are shown.</small>
+      </div>
+      <div class="form-group"><label>Employee ID *</label><input type="text" id="reg-empid" required placeholder="Enter your Employee ID"></div>
+      <div class="form-group"><label>Full Name *</label><input type="text" id="reg-name" required placeholder="Enter your full name"></div>
+      <div class="form-group">
+        <label>Department *</label>
+        <select id="reg-dept" required>
+          <option value="">Select Department</option>
+          <option value="Executive Office">Executive Office</option>
+          <option value="Front Office">Front Office</option>
+          <option value="Human Resources">Human Resources</option>
+          <option value="F&B Service">F&B Service</option>
+          <option value="Kitchen">Kitchen</option>
+          <option value="Housekeeping & Laundry">Housekeeping & Laundry</option>
+          <option value="Security">Security</option>
+          <option value="Sales & Marketing">Sales & Marketing</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Finance & IT">Finance & IT</option>
+          <option value="Spa">Spa</option>
+          <option value="Finance">Finance</option>
+          <option value="Landscaping">Landscaping</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">✅ Register for Event</button>
+    </form>
+  </div>
+
+  <!-- ATTENDANCE VIEW -->
+  <div id="attendance-view" class="card hidden view-animate">
+    <button class="back-btn" onclick="showMainView('home')">← Back to Home</button>
+    <h2>✅ Mark Attendance</h2>
+    <form id="attendance-form" onsubmit="handleAttendance(event)">
+      <div class="form-group">
+        <label>Select Activity *</label>
+        <select id="att-activity-select" required onchange="updateActivityDetails()">
+          <option value="">Loading activities...</option>
+        </select>
+        <small style="color:var(--text-muted);margin-top:6px;display:block;">Only activities open for attendance right now are shown.</small>
+      </div>
+      <div class="form-group"><label>Employee ID *</label><input type="text" id="att-empid" required placeholder="Enter your Employee ID"></div>
+      <div class="form-group"><label>Full Name *</label><input type="text" id="att-name" required placeholder="Enter your full name"></div>
+      <div class="form-group">
+        <label>Department *</label>
+        <select id="att-dept" required>
+          <option value="">Select Department</option>
+          <option value="Executive Office">Executive Office</option>
+          <option value="Front Office">Front Office</option>
+          <option value="Human Resources">Human Resources</option>
+          <option value="F&B Service">F&B Service</option>
+          <option value="Kitchen">Kitchen</option>
+          <option value="Housekeeping & Laundry">Housekeeping & Laundry</option>
+          <option value="Security">Security</option>
+          <option value="Sales & Marketing">Sales & Marketing</option>
+          <option value="Engineering">Engineering</option>
+          <option value="Finance & IT">Finance & IT</option>
+          <option value="Spa">Spa</option>
+          <option value="Finance">Finance</option>
+          <option value="Landscaping">Landscaping</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-success btn-full">✅ Submit Attendance</button>
+    </form>
+  </div>
+
+  <!-- ADMIN DASHBOARD VIEW -->
+  <div id="admin-view" class="hidden">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="number" id="stat-total-events">0</div><div class="label">Total Events</div></div>
+      <div class="stat-card" style="background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);"><div class="number" id="stat-total-reg">0</div><div class="label">Total Registrations</div></div>
+      <div class="stat-card" style="background: linear-gradient(135deg, var(--success) 0%, #34d399 100%);"><div class="number" id="stat-total-att">0</div><div class="label">Total Attendance</div></div>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="switchAdminTab('events')">📅 Events</button>
+      <button class="admin-tab" onclick="switchAdminTab('activities')">✅ Activities</button>
+      <button class="admin-tab" onclick="switchAdminTab('registrations')">📝 Registrations</button>
+      <button class="admin-tab" onclick="switchAdminTab('attendance')">📊 Attendance</button>
+      <button class="admin-tab" onclick="switchAdminTab('branding')">🎨 Branding</button>
+    </div>
+
+    <!-- Events Tab -->
+    <div id="tab-events" class="admin-tab-content active card">
+      <h2>📅 Manage Events</h2>
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 16px; align-items: end; margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: var(--radius-md); border: 1px solid var(--border);">
+        <div class="form-group" style="margin-bottom: 0;"><label>Event Name</label><input type="text" id="admin-new-event-name" placeholder="e.g., Annual Gala"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Event Date</label><input type="date" id="admin-new-event-date"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Max Registrations</label><input type="number" id="admin-new-max-reg" min="1" value="100"></div>
+        <button class="btn btn-primary" onclick="addEvent()" style="height: 46px;">➕ Add Event</button>
+      </div>
+
+      <!-- Events Filter Row -->
+      <div class="filter-row">
+        <div class="form-group">
+          <label>Filter by Month</label>
+          <select id="events-filter-month" onchange="renderEventsTable()">
+            <option value="all">All Months</option>
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filter by Year</label>
+          <select id="events-filter-year" onchange="renderEventsTable()">
+            <option value="all">All Years</option>
+            <option value="2024">2024</option><option value="2025">2025</option>
+            <option value="2026">2026</option><option value="2027">2027</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sort By</label>
+          <select id="events-sort" onchange="renderEventsTable()">
+            <option value="date-desc">Date (Newest First)</option>
+            <option value="date-asc">Date (Oldest First)</option>
+            <option value="name-asc">Name (A-Z)</option>
+            <option value="name-desc">Name (Z-A)</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="resetEventsFilters()" style="height:46px;margin-bottom:0;">🔄 Reset</button>
+        <button class="btn btn-success btn-sm" onclick="downloadEventsExcel()" style="height:46px;margin-bottom:0;">📥 Download Excel</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event Name</th><th>Date</th><th>Registrations</th><th>Action</th></tr></thead>
+          <tbody id="admin-events-tbody"><tr><td colspan="4" style="text-align:center; color:var(--text-subtle);">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Activities Tab -->
+    <div id="tab-activities" class="admin-tab-content card">
+      <h2>✅ Manage Activities</h2>
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: var(--radius-md); border: 1px solid var(--border);">
+        <div class="form-group" style="margin-bottom: 0;"><label>Activity Name</label><input type="text" id="admin-new-act-name" placeholder="e.g., Morning Briefing"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Date</label><input type="date" id="admin-new-act-date"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Start Time</label><input type="time" id="admin-new-act-start"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>End Time</label><input type="time" id="admin-new-act-end"></div>
+        <button class="btn btn-success" onclick="addActivity()" style="height: 46px;">➕ Add Activity</button>
+      </div>
+
+      <!-- Activities Filter Row -->
+      <div class="filter-row">
+        <div class="form-group">
+          <label>Filter by Month</label>
+          <select id="activities-filter-month" onchange="renderActivitiesTable()">
+            <option value="all">All Months</option>
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filter by Year</label>
+          <select id="activities-filter-year" onchange="renderActivitiesTable()">
+            <option value="all">All Years</option>
+            <option value="2024">2024</option><option value="2025">2025</option>
+            <option value="2026">2026</option><option value="2027">2027</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sort By</label>
+          <select id="activities-sort" onchange="renderActivitiesTable()">
+            <option value="date-desc">Date (Newest First)</option>
+            <option value="date-asc">Date (Oldest First)</option>
+            <option value="name-asc">Name (A-Z)</option>
+            <option value="name-desc">Name (Z-A)</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="resetActivitiesFilters()" style="height:46px;margin-bottom:0;">🔄 Reset</button>
+        <button class="btn btn-success btn-sm" onclick="downloadActivitiesExcel()" style="height:46px;margin-bottom:0;">📥 Download Excel</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Activity Name</th><th>Date</th><th>Time Window</th><th>Action</th></tr></thead>
+          <tbody id="admin-activities-tbody"><tr><td colspan="4" style="text-align:center; color:var(--text-subtle);">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Registrations Tab -->
+    <div id="tab-registrations" class="admin-tab-content card">
+      <h2>📝 Event Registrations</h2>
+      
+      <!-- Manual Add Registration -->
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: var(--radius-md); border: 1px solid var(--border);">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Event</label>
+          <select id="admin-manual-reg-event">
+            <option value="">Select Event</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Employee ID</label><input type="text" id="admin-manual-reg-empid" placeholder="Employee ID"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Full Name</label><input type="text" id="admin-manual-reg-name" placeholder="Full Name"></div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Department</label>
+          <select id="admin-manual-reg-dept">
+            <option value="">Select Dept</option>
+            <option value="Executive Office">Executive Office</option>
+            <option value="Front Office">Front Office</option>
+            <option value="Human Resources">Human Resources</option>
+            <option value="F&B Service">F&B Service</option>
+            <option value="Kitchen">Kitchen</option>
+            <option value="Housekeeping & Laundry">Housekeeping & Laundry</option>
+            <option value="Security">Security</option>
+            <option value="Sales & Marketing">Sales & Marketing</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Finance & IT">Finance & IT</option>
+            <option value="Spa">Spa</option>
+            <option value="Finance">Finance</option>
+            <option value="Landscaping">Landscaping</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="addManualRegistration()" style="height: 46px;">➕ Add</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="form-group">
+          <label>Filter by Event</label>
+          <select id="reg-filter-event" onchange="renderRegistrationsTable()">
+            <option value="all">All Events</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filter by Month</label>
+          <select id="reg-filter-month" onchange="renderRegistrationsTable()">
+            <option value="all">All Months</option>
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filter by Year</label>
+          <select id="reg-filter-year" onchange="renderRegistrationsTable()">
+            <option value="all">All Years</option>
+            <option value="2024">2024</option><option value="2025">2025</option>
+            <option value="2026">2026</option><option value="2027">2027</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sort By</label>
+          <select id="reg-sort" onchange="renderRegistrationsTable()">
+            <option value="time-desc">Time (Newest First)</option>
+            <option value="time-asc">Time (Oldest First)</option>
+            <option value="name-asc">Name (A-Z)</option>
+            <option value="name-desc">Name (Z-A)</option>
+            <option value="dept-asc">Department (A-Z)</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="resetRegistrationsFilters()" style="height:46px;margin-bottom:0;">🔄 Reset</button>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+        <button class="btn btn-success btn-sm" onclick="downloadRegistrationsExcel()">📥 Download Excel (Filtered)</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadRegistrationsMonthWise()">📅 Download Month-wise</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadRegistrationsEventWise()">🎯 Download Event-wise</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAllRegistrations()">🗑️ Clear All Registrations</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>Employee ID</th><th>Name</th><th>Department</th><th>Registration Time</th><th>Action</th></tr></thead>
+          <tbody id="admin-registrations-tbody"><tr><td colspan="6" style="text-align:center; color:var(--text-subtle);">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Attendance Tab -->
+    <div id="tab-attendance" class="admin-tab-content card">
+      <h2>📊 Attendance Records</h2>
+      
+      <!-- Manual Add Attendance -->
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 24px; padding: 20px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: var(--radius-md); border: 1px solid var(--border);">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Activity</label>
+          <select id="admin-manual-att-activity">
+            <option value="">Select Activity</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Employee ID</label><input type="text" id="admin-manual-att-empid" placeholder="Employee ID"></div>
+        <div class="form-group" style="margin-bottom: 0;"><label>Full Name</label><input type="text" id="admin-manual-att-name" placeholder="Full Name"></div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label>Department</label>
+          <select id="admin-manual-att-dept">
+            <option value="">Select Dept</option>
+            <option value="Executive Office">Executive Office</option>
+            <option value="Front Office">Front Office</option>
+            <option value="Human Resources">Human Resources</option>
+            <option value="F&B Service">F&B Service</option>
+            <option value="Kitchen">Kitchen</option>
+            <option value="Housekeeping & Laundry">Housekeeping & Laundry</option>
+            <option value="Security">Security</option>
+            <option value="Sales & Marketing">Sales & Marketing</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Finance & IT">Finance & IT</option>
+            <option value="Spa">Spa</option>
+            <option value="Finance">Finance</option>
+            <option value="Landscaping">Landscaping</option>
+          </select>
+        </div>
+        <button class="btn btn-success" onclick="addManualAttendance()" style="height: 46px;">➕ Add</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="form-group">
+          <label>Filter by Activity</label>
+          <select id="att-filter-activity" onchange="renderAttendanceTable()">
+            <option value="all">All Activities</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filter by Month</label>
+          <select id="att-filter-month" onchange="renderAttendanceTable()">
+            <option value="all">All Months</option>
+            <option value="1">January</option><option value="2">February</option>
+            <option value="3">March</option><option value="4">April</option>
+            <option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option>
+            <option value="9">September</option><option value="10">October</option>
+            <option value="11">November</option><option value="12">December</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filter by Year</label>
+          <select id="att-filter-year" onchange="renderAttendanceTable()">
+            <option value="all">All Years</option>
+            <option value="2024">2024</option><option value="2025">2025</option>
+            <option value="2026">2026</option><option value="2027">2027</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sort By</label>
+          <select id="att-sort" onchange="renderAttendanceTable()">
+            <option value="time-desc">Time (Newest First)</option>
+            <option value="time-asc">Time (Oldest First)</option>
+            <option value="name-asc">Name (A-Z)</option>
+            <option value="name-desc">Name (Z-A)</option>
+            <option value="dept-asc">Department (A-Z)</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="resetAttendanceFilters()" style="height:46px;margin-bottom:0;">🔄 Reset</button>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+        <button class="btn btn-success btn-sm" onclick="downloadAttendanceExcel()">📥 Download Excel (Filtered)</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadAttendanceMonthWise()">📅 Download Month-wise</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadAttendanceActivityWise()">🎯 Download Activity-wise</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Activity</th><th>Employee ID</th><th>Name</th><th>Department</th><th>Submission Time</th><th>Action</th></tr></thead>
+          <tbody id="admin-attendance-tbody"><tr><td colspan="6" style="text-align:center; color:var(--text-subtle);">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Branding Tab -->
+    <div id="tab-branding" class="admin-tab-content card">
+      <h2>🎨 Customize Appearance & Settings</h2>
+      <div class="form-group"><label>Hotel / Company Name</label><input type="text" id="brand-hotel-name"></div>
+      <div class="form-group"><label>Tagline</label><input type="text" id="brand-tagline"></div>
+      <div class="form-group">
+        <label>Brand Color</label>
+        <div class="color-picker-wrapper">
+          <input type="color" id="brand-color" value="#0f766e" onchange="updateColorPreview(this.value)">
+          <div class="color-preview" id="color-preview" style="background: #0f766e;">#0f766e</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Logo Image</label>
+        <div class="upload-area" id="logo-upload-area" onclick="document.getElementById('logo-file').click()">
+          <p style="font-size: 2.5rem; margin-bottom: 10px;">🏨</p><p><strong>Click to browse or drag & drop</strong></p>
+          <input type="file" id="logo-file" accept="image/*" onchange="handleFileSelect('logo-file')">
+          <img id="brand-logo-preview" class="upload-preview" alt="Logo Preview">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Background Image</label>
+        <div class="upload-area" id="bg-upload-area" onclick="document.getElementById('bg-file').click()">
+          <p style="font-size: 2.5rem; margin-bottom: 10px;">🌄</p><p><strong>Click to browse or drag & drop</strong></p>
+          <input type="file" id="bg-file" accept="image/*" onchange="handleFileSelect('bg-file')">
+          <img id="brand-bg-preview" class="upload-preview" alt="Background Preview">
+        </div>
+      </div>
+      
+      <button class="btn btn-primary btn-full" onclick="saveBranding()">💾 Save All Settings & Branding</button>
+    </div>
+  </div>
+</div>
+
+<button class="admin-toggle" onclick="toggleAdmin()">Admin Access</button>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBYjyLnyqqFlJef5E0zq3GfEhjLrMlEqDw",
+  authDomain: "eventregistration-5832f.firebaseapp.com",
+  projectId: "eventregistration-5832f",
+  storageBucket: "eventregistration-5832f.firebasestorage.app",
+  messagingSenderId: "847862523576",
+  appId: "1:847862523576:web:d4a68ef53c1aef75f9364d",
+  measurementId: "G-MYSFG9GXF5"
+};
+
+try { firebase.initializeApp(firebaseConfig); } catch(error) { console.error('Firebase error:', error); }
+const db = firebase.database();
+
+let isAdmin = false;
+let currentSettings = {};
+let eventsList = [];
+let activitiesList = [];
+let registrationsList = [];
+let attendanceList = [];
+
+// ==========================================
+// REAL-TIME DATA LISTENERS
+// ==========================================
+db.ref('event/events').on('value', (snap) => {
+  eventsList = snap.val() ? Object.entries(snap.val()).map(([id, val]) => ({id, ...val})) : [];
+  updateUI();
+});
+
+db.ref('event/activities').on('value', (snap) => {
+  activitiesList = snap.val() ? Object.entries(snap.val()).map(([id, val]) => ({id, ...val})) : [];
+  updateUI();
+});
+
+db.ref('event/registrations').on('value', (snap) => {
+  registrationsList = snap.val() ? Object.entries(snap.val()).map(([id, val]) => ({id, ...val})) : [];
+  updateUI();
+});
+
+db.ref('event/attendance').on('value', (snap) => {
+  attendanceList = snap.val() ? Object.entries(snap.val()).map(([id, val]) => ({id, ...val})) : [];
+  updateUI();
+});
+
+db.ref('event/settings').on('value', (snap) => {
+  currentSettings = snap.val() || { 
+    hotelName: 'Event & Attendance Platform', 
+    tagline: 'Manage Events and Track Attendance',
+    color: '#0f766e',
+    logo: '', 
+    background: ''
+  };
+  applyBranding();
+});
+
+// ==========================================
+// HELPER: GET TODAY'S DATE STRING
+// ==========================================
+function getTodayString() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// ==========================================
+// HELPER: ATTENDANCE WINDOW (activity start time -> end time)
+// ==========================================
+function timeToSeconds(t) {
+  const p = String(t || '').split(':');
+  const h = parseInt(p[0], 10);
+  const m = parseInt(p[1], 10);
+  if (isNaN(h) || isNaN(m)) return null;
+  return h * 3600 + m * 60;
+}
+
+// Returns 'open', 'upcoming', 'closed' or 'invalid' for an activity at the given moment.
+function getActivityWindowState(act, now) {
+  if (!act || !act.activityDate || !act.startTime || !act.endTime) return 'invalid';
+  const startSec = timeToSeconds(act.startTime);
+  const endSec = timeToSeconds(act.endTime);
+  if (startSec === null || endSec === null) return 'invalid';
+  const today = getTodayString();
+  if (act.activityDate < today) return 'closed';
+  if (act.activityDate > today) return 'upcoming';
+  now = now || new Date();
+  const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  if (nowSec < startSec) return 'upcoming';
+  const overnight = endSec < startSec; // e.g. 22:00 - 01:00 runs to midnight
+  if (!overnight && nowSec > endSec) return 'closed';
+  return 'open';
+}
+
+function formatTime12(t) {
+  const sec = timeToSeconds(t);
+  if (sec === null) return t;
+  const h24 = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const suffix = h24 < 12 ? 'AM' : 'PM';
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+}
+
+// ==========================================
+// UI UPDATE FUNCTIONS
+// ==========================================
+// Attendance dropdown: activity name only, and only while its time window is open.
+function refreshAttendanceActivityDropdown() {
+  const sel = document.getElementById('att-activity-select');
+  if (!sel) return;
+  const current = sel.value;
+  const openActivities = activitiesList
+    .filter(act => getActivityWindowState(act) === 'open')
+    .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+  // Keep an already chosen activity in the list even if its window just closed,
+  // so the submit check can say why instead of silently clearing the choice.
+  const kept = current ? activitiesList.find(a => a.id === current) : null;
+  const list = kept && !openActivities.some(a => a.id === current) ? [...openActivities, kept] : openActivities;
+
+  // Only rebuild when the set of listed activities actually changes, so the 30s
+  // refresh does not disturb a dropdown the employee has open.
+  const sig = list.map(a => a.id).join(',');
+  if (sel.dataset.windowSig === sig) return;
+  sel.dataset.windowSig = sig;
+
+  sel.innerHTML = '<option value="">Select an Activity</option>';
+  list.forEach(act => {
+    const option = document.createElement('option');
+    option.value = act.id;
+    option.textContent = act.activityName;
+    sel.appendChild(option);
+  });
+  if (list.length === 0) {
+    const opt = document.createElement('option');
+    opt.textContent = 'No activity is open for attendance right now';
+    opt.disabled = true;
+    opt.selected = true;
+    sel.appendChild(opt);
+  }
+  if (current && list.some(a => a.id === current)) sel.value = current;
+}
+
+function updateUI() {
+  const today = getTodayString();
+
+  // --- Event Registration dropdown: show only current & upcoming events ---
+  const regEventSelect = document.getElementById('reg-event-select');
+  const currentRegEvent = regEventSelect.value;
+  regEventSelect.innerHTML = '<option value="">Select an Event</option>';
+  const upcomingEvents = eventsList
+    .filter(ev => ev.eventDate && ev.eventDate >= today)
+    .sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''));
+  upcomingEvents.forEach(event => {
+    const option = document.createElement('option');
+    option.value = event.id;
+    option.textContent = `${event.eventName} (${event.eventDate})`;
+    regEventSelect.appendChild(option);
+  });
+  if (upcomingEvents.length === 0) {
+    const opt = document.createElement('option');
+    opt.textContent = 'No upcoming events available';
+    opt.disabled = true;
+    opt.selected = true;
+    regEventSelect.appendChild(opt);
+  }
+  regEventSelect.value = currentRegEvent;
+
+  // --- Attendance dropdown: only activities whose attendance window is open now ---
+  refreshAttendanceActivityDropdown();
+
+  // --- Admin filter dropdowns (keep ALL events/activities for admin filters) ---
+  const regFilterEvent = document.getElementById('reg-filter-event');
+  if (regFilterEvent) {
+    const currentRegFilter = regFilterEvent.value;
+    regFilterEvent.innerHTML = '<option value="all">All Events</option>';
+    [...eventsList].sort((a, b) => (b.eventDate || '').localeCompare(a.eventDate || '')).forEach(event => {
+      const option = document.createElement('option');
+      option.value = event.id;
+      option.textContent = `${event.eventName} (${event.eventDate})`;
+      regFilterEvent.appendChild(option);
+    });
+    regFilterEvent.value = currentRegFilter;
+  }
+
+  const attFilterActivity = document.getElementById('att-filter-activity');
+  if (attFilterActivity) {
+    const currentAttFilter = attFilterActivity.value;
+    attFilterActivity.innerHTML = '<option value="all">All Activities</option>';
+    [...activitiesList].sort((a, b) => (b.activityDate || '').localeCompare(a.activityDate || '')).forEach(act => {
+      const option = document.createElement('option');
+      option.value = act.id;
+      option.textContent = `${act.activityName} (${act.activityDate})`;
+      attFilterActivity.appendChild(option);
+    });
+    attFilterActivity.value = currentAttFilter;
+  }
+
+  // --- Admin manual entry dropdowns ---
+  const manualRegEvent = document.getElementById('admin-manual-reg-event');
+  if (manualRegEvent) {
+    const currentManualRegEvent = manualRegEvent.value;
+    manualRegEvent.innerHTML = '<option value="">Select Event</option>';
+    [...eventsList].sort((a, b) => (b.eventDate || '').localeCompare(a.eventDate || '')).forEach(event => {
+      const option = document.createElement('option');
+      option.value = event.id;
+      option.textContent = `${event.eventName} (${event.eventDate})`;
+      manualRegEvent.appendChild(option);
+    });
+    manualRegEvent.value = currentManualRegEvent;
+  }
+
+  const manualAttActivity = document.getElementById('admin-manual-att-activity');
+  if (manualAttActivity) {
+    const currentManualAttActivity = manualAttActivity.value;
+    manualAttActivity.innerHTML = '<option value="">Select Activity</option>';
+    [...activitiesList].sort((a, b) => (b.activityDate || '').localeCompare(a.activityDate || '')).forEach(act => {
+      const option = document.createElement('option');
+      option.value = act.id;
+      option.textContent = `${act.activityName} (${act.activityDate})`;
+      manualAttActivity.appendChild(option);
+    });
+    manualAttActivity.value = currentManualAttActivity;
+  }
+
+  // Update stats
+  document.getElementById('stat-total-events').innerText = eventsList.length;
+  document.getElementById('stat-total-reg').innerText = registrationsList.length;
+  document.getElementById('stat-total-att').innerText = attendanceList.length;
+
+  if(isAdmin) {
+    renderEventsTable();
+    renderActivitiesTable();
+    renderRegistrationsTable();
+    renderAttendanceTable();
+  }
+}
+
+function applyBranding() {
+  if(currentSettings.hotelName) document.getElementById('app-hotel-name').innerText = currentSettings.hotelName;
+  if(currentSettings.tagline) document.getElementById('app-tagline').innerText = currentSettings.tagline;
+  if(currentSettings.color) {
+    document.documentElement.style.setProperty('--brand', currentSettings.color);
+    document.getElementById('brand-color').value = currentSettings.color;
+    updateColorPreview(currentSettings.color);
+  }
+  if(currentSettings.logo) {
+    document.getElementById('app-logo').innerHTML = `<img src="${currentSettings.logo}" alt="Logo">`;
+    document.getElementById('brand-logo-preview').src = currentSettings.logo;
+    document.getElementById('brand-logo-preview').classList.add('show');
+  }
+  if(currentSettings.background) {
+    document.body.style.backgroundImage = `url(${currentSettings.background})`;
+    document.getElementById('brand-bg-preview').src = currentSettings.background;
+    document.getElementById('brand-bg-preview').classList.add('show');
+  }
+}
+
+function updateColorPreview(color) {
+  const preview = document.getElementById('color-preview');
+  preview.style.background = color;
+  preview.innerText = color;
+}
+
+// ==========================================
+// NAVIGATION & AUTH
+// ==========================================
+function showMainView(view) {
+  document.getElementById('home-view').classList.add('hidden');
+  document.getElementById('registration-view').classList.add('hidden');
+  document.getElementById('attendance-view').classList.add('hidden');
+  
+  if(view === 'home') document.getElementById('home-view').classList.remove('hidden');
+  else if(view === 'registration') document.getElementById('registration-view').classList.remove('hidden');
+  else if(view === 'attendance') document.getElementById('attendance-view').classList.remove('hidden');
+}
+
+function switchAdminTab(tabName) {
+  document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelectorAll('.admin-tab-content').forEach(content => content.classList.remove('active'));
+  
+  document.querySelectorAll('.admin-tab').forEach(tab => {
+    if(tab.getAttribute('onclick').includes(tabName)) tab.classList.add('active');
+  });
+  document.getElementById('tab-' + tabName).classList.add('active');
+}
+
+function toggleAdmin() {
+  if(isAdmin) {
+    isAdmin = false;
+    document.getElementById('admin-view').classList.add('hidden');
+    showMainView('home');
+  } else {
+    const pwd = prompt('Enter Admin Password:');
+    if(pwd === '872171') {
+      isAdmin = true;
+      document.getElementById('home-view').classList.add('hidden');
+      document.getElementById('registration-view').classList.add('hidden');
+      document.getElementById('attendance-view').classList.add('hidden');
+      document.getElementById('admin-view').classList.remove('hidden');
+      showAlert('✅ Admin Access Granted', 'success');
+      updateUI();
+    } else if(pwd !== null) {
+      showAlert('Invalid Password', 'error');
+    }
+  }
+}
+
+// ==========================================
+// CORE ACTIONS
+// ==========================================
+function handleRegistration(e) {
+  e.preventDefault();
+  const eventId = document.getElementById('reg-event-select').value;
+  const empId = document.getElementById('reg-empid').value.trim().toUpperCase();
+  const name = document.getElementById('reg-name').value.trim();
+  const dept = document.getElementById('reg-dept').value;
+
+  if(!eventId) return showAlert('Please select an event.', 'error');
+
+  const event = eventsList.find(ev => ev.id === eventId);
+  const eventRegs = registrationsList.filter(r => r.eventId === eventId).length;
+  if(eventRegs >= event.maxRegistrations) return showAlert('Sorry, this event is already full.', 'error');
+  if(registrationsList.some(r => r.eventId === eventId && r.empId === empId)) return showAlert('You are already registered for this event.', 'error');
+
+  const newReg = { eventId, eventName: event.eventName, empId, name, dept, timestamp: Date.now() };
+  db.ref('event/registrations').push(newReg).then(() => {
+    showAlert('✅ Registration successful!', 'success');
+    document.getElementById('registration-form').reset();
+    showMainView('home');
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function handleAttendance(e) {
+  e.preventDefault();
+  const actId = document.getElementById('att-activity-select').value;
+  const empId = document.getElementById('att-empid').value.trim().toUpperCase();
+  const name = document.getElementById('att-name').value.trim();
+  const dept = document.getElementById('att-dept').value;
+
+  if(!actId) return showAlert('Please select an activity.', 'error');
+
+  const activity = activitiesList.find(a => a.id === actId);
+  if(!activity) return showAlert('That activity is no longer available. Please refresh the page.', 'error');
+
+  // Attendance is only accepted between the activity's start and end time.
+  const windowState = getActivityWindowState(activity);
+  if(windowState !== 'open') {
+    if(windowState === 'upcoming') {
+      return showAlert(`Attendance for "${activity.activityName}" has not opened yet. It opens at ${formatTime12(activity.startTime)}.`, 'error');
+    }
+    if(windowState === 'closed') {
+      return showAlert(`Attendance for "${activity.activityName}" is closed. It closed at ${formatTime12(activity.endTime)}.`, 'error');
+    }
+    return showAlert('This activity has no valid start and end time, so attendance cannot be marked.', 'error');
+  }
+
+  if(attendanceList.some(a => a.activityId === actId && a.empId === empId)) {
+    return showAlert('You have already marked attendance for this activity.', 'error');
+  }
+
+  const newAtt = { activityId: actId, activityName: activity.activityName, empId, name, dept, timestamp: Date.now() };
+  db.ref('event/attendance').push(newAtt).then(() => {
+    showAlert('✅ Attendance submitted successfully!', 'success');
+    document.getElementById('attendance-form').reset();
+    showMainView('home');
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function addEvent() {
+  const eventName = document.getElementById('admin-new-event-name').value.trim();
+  const eventDate = document.getElementById('admin-new-event-date').value;
+  const maxRegistrations = parseInt(document.getElementById('admin-new-max-reg').value) || 100;
+  if(!eventName || !eventDate) return showAlert('Please fill in event name and date.', 'error');
+
+  db.ref('event/events').push({ eventName, eventDate, maxRegistrations, createdAt: Date.now() }).then(() => {
+    showAlert('✅ Event added successfully!', 'success');
+    document.getElementById('admin-new-event-name').value = '';
+    document.getElementById('admin-new-event-date').value = '';
+  });
+}
+
+function addActivity() {
+  const activityName = document.getElementById('admin-new-act-name').value.trim();
+  const activityDate = document.getElementById('admin-new-act-date').value;
+  const startTime = document.getElementById('admin-new-act-start').value;
+  const endTime = document.getElementById('admin-new-act-end').value;
+  if(!activityName || !activityDate || !startTime || !endTime) return showAlert('Please fill in all activity fields.', 'error');
+
+  db.ref('event/activities').push({ activityName, activityDate, startTime, endTime, createdAt: Date.now() }).then(() => {
+    showAlert('✅ Activity added successfully!', 'success');
+    document.getElementById('admin-new-act-name').value = '';
+    document.getElementById('admin-new-act-date').value = '';
+    document.getElementById('admin-new-act-start').value = '';
+    document.getElementById('admin-new-act-end').value = '';
+  });
+}
+
+// ==========================================
+// SAFE BRANDING & SETTINGS SAVE
+// ==========================================
+function saveBranding() {
+  db.ref('event/settings').once('value').then((snapshot) => {
+    const existing = snapshot.val() || {};
+    const updates = {
+      hotelName: document.getElementById('brand-hotel-name').value.trim(),
+      tagline: document.getElementById('brand-tagline').value.trim(),
+      color: document.getElementById('brand-color').value
+    };
+
+    const logoPreview = document.getElementById('brand-logo-preview');
+    const bgPreview = document.getElementById('brand-bg-preview');
+    
+    if (logoPreview && logoPreview.src && logoPreview.classList.contains('show')) {
+      updates.logo = logoPreview.src;
+    } else if (existing.logo) {
+      updates.logo = existing.logo;
+    }
+
+    if (bgPreview && bgPreview.src && bgPreview.classList.contains('show')) {
+      updates.background = bgPreview.src;
+    } else if (existing.background) {
+      updates.background = existing.background;
+    }
+
+    return db.ref('event/settings').set(updates);
+  }).then(() => {
+    showAlert('✅ All settings and branding saved successfully!', 'success');
+    db.ref('event/settings').once('value').then(snap => {
+      currentSettings = snap.val() || {};
+      applyBranding();
+    });
+  }).catch(err => {
+    showAlert('Error saving settings: ' + err.message, 'error');
+  });
+}
+
+// ==========================================
+// HELPER: PARSE DATE STRING TO PARTS
+// ==========================================
+function getDateParts(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return null;
+  return { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() };
+}
+
+// ==========================================
+// ADMIN TABLES - EVENTS
+// ==========================================
+function resetEventsFilters() {
+  document.getElementById('events-filter-month').value = 'all';
+  document.getElementById('events-filter-year').value = 'all';
+  document.getElementById('events-sort').value = 'date-desc';
+  renderEventsTable();
+}
+
+function renderEventsTable() {
+  const tbody = document.getElementById('admin-events-tbody');
+  const monthFilter = document.getElementById('events-filter-month').value;
+  const yearFilter = document.getElementById('events-filter-year').value;
+  const sortVal = document.getElementById('events-sort').value;
+
+  let filtered = [...eventsList];
+  filtered = filtered.filter(ev => {
+    const parts = getDateParts(ev.eventDate);
+    if (!parts) return false;
+    if (monthFilter !== 'all' && parts.month !== parseInt(monthFilter)) return false;
+    if (yearFilter !== 'all' && parts.year !== parseInt(yearFilter)) return false;
+    return true;
+  });
+
+  // Sorting
+  switch(sortVal) {
+    case 'date-asc':
+      filtered.sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || '')); break;
+    case 'name-asc':
+      filtered.sort((a, b) => (a.eventName || '').localeCompare(b.eventName || '')); break;
+    case 'name-desc':
+      filtered.sort((a, b) => (b.eventName || '').localeCompare(a.eventName || '')); break;
+    default: // date-desc
+      filtered.sort((a, b) => (b.eventDate || '').localeCompare(a.eventDate || ''));
+  }
+
+  if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-subtle);">No events found</td></tr>'; return; }
+  tbody.innerHTML = filtered.map(event => {
+    const regCount = registrationsList.filter(r => r.eventId === event.id).length;
+    return `<tr>
+      <td><strong>${event.eventName}</strong></td>
+      <td>${event.eventDate}</td>
+      <td>${regCount} / ${event.maxRegistrations}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteEvent('${event.id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function downloadEventsExcel() {
+  const monthFilter = document.getElementById('events-filter-month').value;
+  const yearFilter = document.getElementById('events-filter-year').value;
+
+  let filtered = [...eventsList];
+  filtered = filtered.filter(ev => {
+    const parts = getDateParts(ev.eventDate);
+    if (!parts) return false;
+    if (monthFilter !== 'all' && parts.month !== parseInt(monthFilter)) return false;
+    if (yearFilter !== 'all' && parts.year !== parseInt(yearFilter)) return false;
+    return true;
+  });
+  filtered.sort((a, b) => (a.eventDate || '').localeCompare(b.eventDate || ''));
+
+  if(filtered.length === 0) return showAlert('No events to export', 'warning');
+
+  const exportData = filtered.map(ev => ({
+    'Event Name': ev.eventName,
+    'Event Date': ev.eventDate,
+    'Max Registrations': ev.maxRegistrations,
+    'Current Registrations': registrationsList.filter(r => r.eventId === ev.id).length
+  }));
+  const ws = XLSX.utils.json_to_sheet(exportData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Events");
+  XLSX.writeFile(wb, `Events_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Events Excel downloaded!', 'success');
+}
+
+// ==========================================
+// ADMIN TABLES - ACTIVITIES
+// ==========================================
+function resetActivitiesFilters() {
+  document.getElementById('activities-filter-month').value = 'all';
+  document.getElementById('activities-filter-year').value = 'all';
+  document.getElementById('activities-sort').value = 'date-desc';
+  renderActivitiesTable();
+}
+
+function renderActivitiesTable() {
+  const tbody = document.getElementById('admin-activities-tbody');
+  const monthFilter = document.getElementById('activities-filter-month').value;
+  const yearFilter = document.getElementById('activities-filter-year').value;
+  const sortVal = document.getElementById('activities-sort').value;
+
+  let filtered = [...activitiesList];
+  filtered = filtered.filter(act => {
+    const parts = getDateParts(act.activityDate);
+    if (!parts) return false;
+    if (monthFilter !== 'all' && parts.month !== parseInt(monthFilter)) return false;
+    if (yearFilter !== 'all' && parts.year !== parseInt(yearFilter)) return false;
+    return true;
+  });
+
+  switch(sortVal) {
+    case 'date-asc':
+      filtered.sort((a, b) => (a.activityDate || '').localeCompare(b.activityDate || '')); break;
+    case 'name-asc':
+      filtered.sort((a, b) => (a.activityName || '').localeCompare(b.activityName || '')); break;
+    case 'name-desc':
+      filtered.sort((a, b) => (b.activityName || '').localeCompare(a.activityName || '')); break;
+    default:
+      filtered.sort((a, b) => (b.activityDate || '').localeCompare(a.activityDate || ''));
+  }
+
+  if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-subtle);">No activities found</td></tr>'; return; }
+  tbody.innerHTML = filtered.map(act => {
+    return `<tr>
+      <td><strong>${act.activityName}</strong></td>
+      <td>${act.activityDate}</td>
+      <td>${act.startTime} - ${act.endTime}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteActivity('${act.id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function downloadActivitiesExcel() {
+  const monthFilter = document.getElementById('activities-filter-month').value;
+  const yearFilter = document.getElementById('activities-filter-year').value;
+
+  let filtered = [...activitiesList];
+  filtered = filtered.filter(act => {
+    const parts = getDateParts(act.activityDate);
+    if (!parts) return false;
+    if (monthFilter !== 'all' && parts.month !== parseInt(monthFilter)) return false;
+    if (yearFilter !== 'all' && parts.year !== parseInt(yearFilter)) return false;
+    return true;
+  });
+  filtered.sort((a, b) => (a.activityDate || '').localeCompare(b.activityDate || ''));
+
+  if(filtered.length === 0) return showAlert('No activities to export', 'warning');
+
+  const exportData = filtered.map(act => ({
+    'Activity Name': act.activityName,
+    'Activity Date': act.activityDate,
+    'Start Time': act.startTime,
+    'End Time': act.endTime,
+    'Attendance Count': attendanceList.filter(a => a.activityId === act.id).length
+  }));
+  const ws = XLSX.utils.json_to_sheet(exportData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Activities");
+  XLSX.writeFile(wb, `Activities_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Activities Excel downloaded!', 'success');
+}
+
+// ==========================================
+// ADMIN TABLES - REGISTRATIONS
+// ==========================================
+function resetRegistrationsFilters() {
+  document.getElementById('reg-filter-event').value = 'all';
+  document.getElementById('reg-filter-month').value = 'all';
+  document.getElementById('reg-filter-year').value = 'all';
+  document.getElementById('reg-sort').value = 'time-desc';
+  renderRegistrationsTable();
+}
+
+function getFilteredRegistrations() {
+  const filterEvent = document.getElementById('reg-filter-event').value;
+  const monthFilter = document.getElementById('reg-filter-month').value;
+  const yearFilter = document.getElementById('reg-filter-year').value;
+  const sortVal = document.getElementById('reg-sort').value;
+
+  let filtered = [...registrationsList];
+  if(filterEvent !== 'all') filtered = filtered.filter(r => r.eventId === filterEvent);
+  if (monthFilter !== 'all' || yearFilter !== 'all') {
+    filtered = filtered.filter(r => {
+      const d = new Date(r.timestamp);
+      if (monthFilter !== 'all' && (d.getMonth() + 1) !== parseInt(monthFilter)) return false;
+      if (yearFilter !== 'all' && d.getFullYear() !== parseInt(yearFilter)) return false;
+      return true;
+    });
+  }
+
+  switch(sortVal) {
+    case 'time-asc':
+      filtered.sort((a, b) => a.timestamp - b.timestamp); break;
+    case 'name-asc':
+      filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '')); break;
+    case 'name-desc':
+      filtered.sort((a, b) => (b.name || '').localeCompare(a.name || '')); break;
+    case 'dept-asc':
+      filtered.sort((a, b) => (a.dept || '').localeCompare(b.dept || '')); break;
+    default:
+      filtered.sort((a, b) => b.timestamp - a.timestamp);
+  }
+  return filtered;
+}
+
+function renderRegistrationsTable() {
+  const tbody = document.getElementById('admin-registrations-tbody');
+  const filtered = getFilteredRegistrations();
+
+  if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-subtle);">No registrations found</td></tr>'; return; }
+  
+  tbody.innerHTML = filtered.map(reg => `
+    <tr>
+      <td><strong>${reg.eventName}</strong></td>
+      <td>${reg.empId}</td>
+      <td>${reg.name}</td>
+      <td>${reg.dept}</td>
+      <td>${new Date(reg.timestamp).toLocaleString()}</td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="editRegistration('${reg.id}')" style="margin-right: 6px;">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRegistration('${reg.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function editRegistration(id) {
+  const reg = registrationsList.find(r => r.id === id);
+  if (!reg) return;
+  
+  const newEmpId = prompt('Edit Employee ID:', reg.empId);
+  if (newEmpId === null) return;
+  
+  const newName = prompt('Edit Full Name:', reg.name);
+  if (newName === null) return;
+  
+  const newDept = prompt('Edit Department:', reg.dept);
+  if (newDept === null) return;
+
+  const trimmedEmpId = newEmpId.trim().toUpperCase();
+  const trimmedName = newName.trim();
+  const trimmedDept = newDept.trim();
+
+  if (!trimmedEmpId || !trimmedName || !trimmedDept) {
+    return showAlert('Fields cannot be empty.', 'error');
+  }
+
+  const updates = {
+    empId: trimmedEmpId,
+    name: trimmedName,
+    dept: trimmedDept
+  };
+
+  db.ref('event/registrations/' + id).update(updates).then(() => {
+    showAlert('✅ Registration updated successfully!', 'success');
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function addManualRegistration() {
+  const eventId = document.getElementById('admin-manual-reg-event').value;
+  const empId = document.getElementById('admin-manual-reg-empid').value.trim().toUpperCase();
+  const name = document.getElementById('admin-manual-reg-name').value.trim();
+  const dept = document.getElementById('admin-manual-reg-dept').value;
+
+  if (!eventId || !empId || !name || !dept) return showAlert('Please fill in all fields.', 'error');
+
+  const event = eventsList.find(ev => ev.id === eventId);
+  if (!event) return showAlert('Invalid event selected.', 'error');
+
+  const eventRegs = registrationsList.filter(r => r.eventId === eventId).length;
+  if (eventRegs >= event.maxRegistrations) return showAlert('Sorry, this event is already full.', 'error');
+  if (registrationsList.some(r => r.eventId === eventId && r.empId === empId)) return showAlert('This employee is already registered for this event.', 'error');
+
+  const newReg = { 
+    eventId, 
+    eventName: event.eventName, 
+    empId, 
+    name, 
+    dept, 
+    timestamp: Date.now() 
+  };
+  
+  db.ref('event/registrations').push(newReg).then(() => {
+    showAlert('✅ Registration added manually!', 'success');
+    document.getElementById('admin-manual-reg-empid').value = '';
+    document.getElementById('admin-manual-reg-name').value = '';
+    document.getElementById('admin-manual-reg-dept').value = '';
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function deleteRegistration(id) {
+  if(!confirm('Delete this registration?')) return;
+  db.ref('event/registrations/' + id).remove().then(() => {
+    showAlert('Registration removed', 'success');
+    updateUI();
+  });
+}
+
+function clearAllRegistrations() {
+  const confirmation = prompt('⚠️ DANGER: This will permanently delete ALL registration records ONLY.\nBranding, Events, and Activities will NOT be affected.\n\nTo confirm, please type DELETE in all caps:');
+  if(confirmation === 'DELETE') {
+    db.ref('event/registrations').remove().then(() => {
+      showAlert('✅ All registrations permanently cleared. Other settings are safe.', 'success');
+      updateUI();
+    }).catch(err => {
+      showAlert('Error clearing data: ' + err.message, 'error');
+    });
+  } else if(confirmation !== null) {
+    showAlert('Action cancelled. Your data is safe.', 'warning');
+  }
+}
+
+// Download filtered registrations
+function downloadRegistrationsExcel() {
+  const filtered = getFilteredRegistrations();
+  if(filtered.length === 0) return showAlert('No data to export', 'warning');
+
+  const exportData = filtered.map(r => ({
+    'Event Name': r.eventName, 'Employee ID': r.empId, 'Full Name': r.name, 'Department': r.dept, 'Registration Time': new Date(r.timestamp).toLocaleString()
+  }));
+  const ws = XLSX.utils.json_to_sheet(exportData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Registrations");
+  XLSX.writeFile(wb, `Registrations_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Excel report downloaded!', 'success');
+}
+
+// Download registrations grouped by month
+function downloadRegistrationsMonthWise() {
+  if (registrationsList.length === 0) return showAlert('No registrations to export', 'warning');
+  const wb = XLSX.utils.book_new();
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  // Group by "Month Year"
+  const grouped = {};
+  registrationsList.forEach(r => {
+    const d = new Date(r.timestamp);
+    const key = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+    const sortKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (!grouped[key]) grouped[key] = { sortKey, data: [] };
+    grouped[key].data.push(r);
+  });
+
+  const sortedKeys = Object.keys(grouped).sort((a, b) => grouped[b].sortKey.localeCompare(grouped[a].sortKey));
+
+  sortedKeys.forEach(monthKey => {
+    const rows = grouped[monthKey].data.map(r => ({
+      'Event Name': r.eventName, 'Employee ID': r.empId, 'Full Name': r.name, 'Department': r.dept, 'Registration Time': new Date(r.timestamp).toLocaleString()
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    let sheetName = monthKey.replace(' ', '_');
+    if (sheetName.length > 31) sheetName = sheetName.substring(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+
+  XLSX.writeFile(wb, `Registrations_MonthWise_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Month-wise registrations downloaded!', 'success');
+}
+
+// Download registrations grouped by event
+function downloadRegistrationsEventWise() {
+  if (registrationsList.length === 0) return showAlert('No registrations to export', 'warning');
+  const wb = XLSX.utils.book_new();
+
+  const grouped = {};
+  registrationsList.forEach(r => {
+    const key = r.eventName || 'Unknown Event';
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(r);
+  });
+
+  Object.keys(grouped).sort().forEach(eventName => {
+    const rows = grouped[eventName].map(r => ({
+      'Event Name': r.eventName, 'Employee ID': r.empId, 'Full Name': r.name, 'Department': r.dept, 'Registration Time': new Date(r.timestamp).toLocaleString()
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    let sheetName = eventName.replace(/[\\\/\?\*\[\]:]/g, '_');
+    if (sheetName.length > 31) sheetName = sheetName.substring(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+
+  XLSX.writeFile(wb, `Registrations_EventWise_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Event-wise registrations downloaded!', 'success');
+}
+
+// ==========================================
+// ADMIN TABLES - ATTENDANCE
+// ==========================================
+function resetAttendanceFilters() {
+  document.getElementById('att-filter-activity').value = 'all';
+  document.getElementById('att-filter-month').value = 'all';
+  document.getElementById('att-filter-year').value = 'all';
+  document.getElementById('att-sort').value = 'time-desc';
+  renderAttendanceTable();
+}
+
+function getFilteredAttendance() {
+  const filterActivity = document.getElementById('att-filter-activity').value;
+  const monthFilter = document.getElementById('att-filter-month').value;
+  const yearFilter = document.getElementById('att-filter-year').value;
+  const sortVal = document.getElementById('att-sort').value;
+
+  let filtered = [...attendanceList];
+  if(filterActivity !== 'all') filtered = filtered.filter(a => a.activityId === filterActivity);
+  if (monthFilter !== 'all' || yearFilter !== 'all') {
+    filtered = filtered.filter(a => {
+      const d = new Date(a.timestamp);
+      if (monthFilter !== 'all' && (d.getMonth() + 1) !== parseInt(monthFilter)) return false;
+      if (yearFilter !== 'all' && d.getFullYear() !== parseInt(yearFilter)) return false;
+      return true;
+    });
+  }
+
+  switch(sortVal) {
+    case 'time-asc':
+      filtered.sort((a, b) => a.timestamp - b.timestamp); break;
+    case 'name-asc':
+      filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '')); break;
+    case 'name-desc':
+      filtered.sort((a, b) => (b.name || '').localeCompare(a.name || '')); break;
+    case 'dept-asc':
+      filtered.sort((a, b) => (a.dept || '').localeCompare(b.dept || '')); break;
+    default:
+      filtered.sort((a, b) => b.timestamp - a.timestamp);
+  }
+  return filtered;
+}
+
+function renderAttendanceTable() {
+  const tbody = document.getElementById('admin-attendance-tbody');
+  const filtered = getFilteredAttendance();
+
+  if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-subtle);">No attendance records found</td></tr>'; return; }
+  
+  tbody.innerHTML = filtered.map(att => `
+    <tr>
+      <td><strong>${att.activityName}</strong></td>
+      <td>${att.empId}</td>
+      <td>${att.name}</td>
+      <td>${att.dept}</td>
+      <td>${new Date(att.timestamp).toLocaleString()}</td>
+      <td>
+        <button class="btn btn-primary btn-sm" onclick="editAttendance('${att.id}')" style="margin-right: 6px;">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAttendance('${att.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function editAttendance(id) {
+  const att = attendanceList.find(a => a.id === id);
+  if (!att) return;
+  
+  const newEmpId = prompt('Edit Employee ID:', att.empId);
+  if (newEmpId === null) return;
+  
+  const newName = prompt('Edit Full Name:', att.name);
+  if (newName === null) return;
+  
+  const newDept = prompt('Edit Department:', att.dept);
+  if (newDept === null) return;
+
+  const trimmedEmpId = newEmpId.trim().toUpperCase();
+  const trimmedName = newName.trim();
+  const trimmedDept = newDept.trim();
+
+  if (!trimmedEmpId || !trimmedName || !trimmedDept) {
+    return showAlert('Fields cannot be empty.', 'error');
+  }
+
+  const updates = {
+    empId: trimmedEmpId,
+    name: trimmedName,
+    dept: trimmedDept
+  };
+
+  db.ref('event/attendance/' + id).update(updates).then(() => {
+    showAlert('✅ Attendance record updated successfully!', 'success');
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function addManualAttendance() {
+  const activityId = document.getElementById('admin-manual-att-activity').value;
+  const empId = document.getElementById('admin-manual-att-empid').value.trim().toUpperCase();
+  const name = document.getElementById('admin-manual-att-name').value.trim();
+  const dept = document.getElementById('admin-manual-att-dept').value;
+
+  if (!activityId || !empId || !name || !dept) return showAlert('Please fill in all fields.', 'error');
+
+  const activity = activitiesList.find(a => a.id === activityId);
+  if (!activity) return showAlert('Invalid activity selected.', 'error');
+
+  if (attendanceList.some(a => a.activityId === activityId && a.empId === empId)) {
+    return showAlert('This employee has already marked attendance for this activity.', 'error');
+  }
+
+  const newAtt = { 
+    activityId, 
+    activityName: activity.activityName, 
+    empId, 
+    name, 
+    dept, 
+    timestamp: Date.now() 
+  };
+  
+  db.ref('event/attendance').push(newAtt).then(() => {
+    showAlert('✅ Attendance added manually!', 'success');
+    document.getElementById('admin-manual-att-empid').value = '';
+    document.getElementById('admin-manual-att-name').value = '';
+    document.getElementById('admin-manual-att-dept').value = '';
+  }).catch(err => showAlert('Error: ' + err.message, 'error'));
+}
+
+function deleteAttendance(id) {
+  if(!confirm('Delete this attendance record?')) return;
+  db.ref('event/attendance/' + id).remove().then(() => {
+    showAlert('Attendance record removed', 'success');
+    updateUI();
+  });
+}
+
+// Download filtered attendance
+function downloadAttendanceExcel() {
+  const filtered = getFilteredAttendance();
+  if(filtered.length === 0) return showAlert('No data to export', 'warning');
+
+  const exportData = filtered.map(a => ({
+    'Activity Name': a.activityName, 'Employee ID': a.empId, 'Full Name': a.name, 'Department': a.dept, 'Submission Time': new Date(a.timestamp).toLocaleString()
+  }));
+  const ws = XLSX.utils.json_to_sheet(exportData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Attendance");
+  XLSX.writeFile(wb, `Attendance_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Excel report downloaded!', 'success');
+}
+
+// Download attendance grouped by month
+function downloadAttendanceMonthWise() {
+  if (attendanceList.length === 0) return showAlert('No attendance to export', 'warning');
+  const wb = XLSX.utils.book_new();
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  const grouped = {};
+  attendanceList.forEach(a => {
+    const d = new Date(a.timestamp);
+    const key = `${monthNames[d.getMonth()]} ${d.getFullYear()}`;
+    const sortKey = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (!grouped[key]) grouped[key] = { sortKey, data: [] };
+    grouped[key].data.push(a);
+  });
+
+  const sortedKeys = Object.keys(grouped).sort((a, b) => grouped[b].sortKey.localeCompare(grouped[a].sortKey));
+
+  sortedKeys.forEach(monthKey => {
+    const rows = grouped[monthKey].data.map(a => ({
+      'Activity Name': a.activityName, 'Employee ID': a.empId, 'Full Name': a.name, 'Department': a.dept, 'Submission Time': new Date(a.timestamp).toLocaleString()
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    let sheetName = monthKey.replace(' ', '_');
+    if (sheetName.length > 31) sheetName = sheetName.substring(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+
+  XLSX.writeFile(wb, `Attendance_MonthWise_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Month-wise attendance downloaded!', 'success');
+}
+
+// Download attendance grouped by activity
+function downloadAttendanceActivityWise() {
+  if (attendanceList.length === 0) return showAlert('No attendance to export', 'warning');
+  const wb = XLSX.utils.book_new();
+
+  const grouped = {};
+  attendanceList.forEach(a => {
+    const key = a.activityName || 'Unknown Activity';
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(a);
+  });
+
+  Object.keys(grouped).sort().forEach(activityName => {
+    const rows = grouped[activityName].map(a => ({
+      'Activity Name': a.activityName, 'Employee ID': a.empId, 'Full Name': a.name, 'Department': a.dept, 'Submission Time': new Date(a.timestamp).toLocaleString()
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    let sheetName = activityName.replace(/[\\\/\?\*\[\]:]/g, '_');
+    if (sheetName.length > 31) sheetName = sheetName.substring(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+
+  XLSX.writeFile(wb, `Attendance_ActivityWise_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showAlert('✅ Activity-wise attendance downloaded!', 'success');
+}
+
+function deleteEvent(id) {
+  if(!confirm('Delete this event?')) return;
+  db.ref('event/events/' + id).remove().then(() => showAlert('Event deleted', 'success'));
+}
+
+function deleteActivity(id) {
+  if(!confirm('Delete this activity?')) return;
+  db.ref('event/activities/' + id).remove().then(() => showAlert('Activity deleted', 'success'));
+}
+
+// ==========================================
+// UTILITIES
+// ==========================================
+function handleFileSelect(inputId) {
+  const fileInput = document.getElementById(inputId);
+  const file = fileInput.files[0];
+  if(!file) return;
+  if(file.size > 5 * 1024 * 1024) {
+    showAlert('File size must be less than 5MB', 'error');
+    fileInput.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const previewId = inputId === 'logo-file' ? 'brand-logo-preview' : 'brand-bg-preview';
+    document.getElementById(previewId).src = e.target.result;
+    document.getElementById(previewId).classList.add('show');
+  };
+  reader.readAsDataURL(file);
+}
+
+function showAlert(msg, type) {
+  document.querySelectorAll('.alert').forEach(el => el.style.display = 'none');
+  const el = document.getElementById('alert-' + type);
+  if(el) {
+    el.innerText = msg;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 4000);
+  }
+}
+
+// Placeholder functions referenced in HTML
+function updateEventDetails() { /* reserved for future use */ }
+function updateActivityDetails() { /* reserved for future use */ }
+
+// Refresh the attendance dropdown so activities open and close on their own timing
+setInterval(refreshAttendanceActivityDropdown, 30000);
+</script>
+</body>
+</html>
+
